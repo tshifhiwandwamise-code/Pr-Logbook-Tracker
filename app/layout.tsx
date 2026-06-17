@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Pr Logbook Tracker",
+  // Updated product name per B.L.A.S.T session 2026-06-01
+  title: "NPC ProFile — Professional Registration Portfolio",
   description:
-    "Professional Registration Intelligence Platform for ECSA PrEng and SACPCMP PrCM candidates.",
+    "NPC ProFile helps candidate engineers, construction managers, and project managers capture monthly experience, attach evidence, map competencies, and build structured professional records aligned to ECSA PrEng, SACPCMP PrCM, and PrCPM pathways.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
 };
 

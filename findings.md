@@ -1,209 +1,271 @@
-# findings.md — Research Log
-**Last Updated:** 2026-05-19
-**Status:** Awaiting Phase 2 research kickoff
-
-This file records every external fact used to design or implement the platform. Every entry includes source, URL, retrieval date, and how it influenced the design.
+# findings.md — Audit & Research Log
+**Project:** NPC ProFile — Professional Registration Portfolio
+**Last Updated:** 2026-06-17
+**Status:** Phase 1 Audit Complete — Blueprint Awaiting Approval
 
 ---
 
-## 1. ECSA Framework (researched 2026-05-19)
+## 1. Technology Stack (confirmed by inspection)
 
-### 1.1 Two distinct outcome sets
-ECSA publishes **two** outcome documents that are often confused:
-
-| Document | Code | Use |
+| Layer | Technology | Version |
 |---|---|---|
-| **Exit Level Outcomes (ELOs)** | `E-02-PE` | Used for accrediting university engineering programmes. 11 ELOs. |
-| **Competency Outcomes for Registration** | `R-02-PE` (now `R-02-STA-PE-PT-PN`) | Used for assessing **Professional Engineer registration**. 11 outcomes covering Knowledge Application + Engineering Practice + Impact + Judgement + Continuing Professional Development. |
+| Framework | Next.js App Router | 14.2.13 |
+| Language | TypeScript | ^5.5.0 |
+| Styling | Tailwind CSS | ^3.4.10 |
+| Database | Supabase Postgres | 17.6.1 |
+| Auth | Supabase Auth | @supabase/ssr ^0.5.0 |
+| Storage | Supabase Storage | included |
+| PDF | @react-pdf/renderer | ^4.0.0 |
+| DOCX | docx | ^9.0.0 |
+| ZIP | archiver | ^7.0.1 |
+| Hosting | Vercel | vercel.json present |
+| Region | eu-west-1 (Ireland) | amended from af-south-1 |
+| Node | >=20.0.0 | package.json engines |
 
-The platform must use **R-02-PE** (registration), not E-02-PE (university). The master prompt's 11-outcome list is the R-02-PE registration set — verified.
+---
 
-### 1.2 R-02-PE — 11 Outcomes for Professional Engineer registration
-The wording in the master prompt matches the official competency-standard wording. These are seeded into `competencies` where `registration_track='ECSA'`:
+## 2. Application Structure (confirmed by inspection)
 
-| # | Outcome | Group |
-|---|---------|-------|
-| 1 | Define, investigate and analyse complex engineering problems | A — Engineering problem solving |
-| 2 | Design or develop solutions to complex engineering problems | A |
-| 3 | Comprehend and apply advanced engineering knowledge | A |
-| 4 | Manage part or all of one or more complex engineering activities | B — Managing engineering activities |
-| 5 | Communicate clearly with others in the course of engineering activities | B |
-| 6 | Recognise and address the reasonably foreseeable social, cultural and environmental effects of engineering activities | C — Impact of engineering activity |
-| 7 | Meet all legal and regulatory requirements and protect the health and safety of persons in the course of engineering activities | C |
-| 8 | Conduct engineering activities ethically | D — Judgement and responsibility |
-| 9 | Exercise sound judgement in the course of complex engineering activities | D |
-| 10 | Be responsible for making decisions on part or all of complex engineering activities | D |
-| 11 | Undertake professional development activities sufficient to maintain and extend competence | E — Continuing professional development |
+### 2.1 Route map
 
-### 1.3 Responsibility Level Descriptors (A–E)
-Drawn from the ECSA R-04-TM-GUIDE training & mentoring guide referenced on the ECSA site. Levels describe how independently the candidate performed the work:
-
-| Level | Label | Meaning |
+| Route | Type | Status |
 |---|---|---|
-| A | Exposed | Observed the activity; understood its purpose; no personal contribution to the outcome. |
-| B | Assisting | Contributed in a supervised, supportive role; outcome owned by a senior. |
-| C | Participating | Performed components of the activity under close supervision; took partial ownership. |
-| D | Contributing | Performed substantial parts of the activity with general supervision; took clear ownership of those parts. |
-| E | Performing | Performed the activity to its conclusion with only quality-review supervision; took full ownership. |
+| `/` | Public landing | ✅ Live (NPC ProFile landing rebuilt 2026-06-17) |
+| `/login` | Public auth | ✅ Live (password + magic-link) |
+| `/auth/callback` | Public | ✅ Live |
+| `/auth/logout` | Public | ✅ Live |
+| `/invite/[token]` | Public | ✅ Live |
+| `/onboarding` | Authenticated | ✅ Live (workspace creation) |
+| `/dashboard` | Authenticated | ✅ Live (basic — 4 metric cards + recent logs) |
+| `/projects` | Authenticated | ✅ Live (list + create) |
+| `/projects/new` | Authenticated | ✅ Live |
+| `/logs` | Authenticated | ✅ Live (list) |
+| `/logs/new` | Authenticated | ✅ Live (single-step form — **2024 bug here**) |
+| `/logs/[id]` | Authenticated | ✅ Live (edit + finalize) |
+| `/competencies` | Authenticated | ✅ Live (3-framework view + mapping) |
+| `/evidence` | Authenticated | ✅ Live (list + upload) |
+| `/members` | Authenticated | ✅ Live (invite management) |
+| `/settings` | Authenticated | ✅ Live |
+| `/api/reports/log/[id]` | Authenticated API | ✅ Live (PDF download) |
+| `/api/evidence/[id]/download` | Authenticated API | ✅ Live (signed download) |
 
-For PrEng registration, ECSA generally expects evidence of Level E (Performing) across all 11 Outcomes, accumulated across the training period.
+### 2.2 Component structure
 
-### 1.4 Reviewer rating scheme
-- **CDC** — Consistently demonstrates competence
-- **CDI** — Demonstrated competence but not consistently
-- **CNDD** — Not demonstrated competence but developing
-- **CND** — Not demonstrated competence
-- **X** — Unable to comment
-Used by ECSA reviewers in the Professional Review Interview. Confirmed in master prompt; not changed.
+```
+app/
+  (app)/              ← authenticated route group (layout has workspace guard)
+  landing/            ← landing-page client components
+  login/              ← public auth
+  onboarding/         ← first-run workspace setup
+components/
+  ui/                 ← badge, button, card, input, label, select, textarea
+  layout/             ← sidebar, topbar, theme-toggle
+  reports/            ← LogReportPDF (react-pdf)
+lib/
+  auth.ts             ← requireUser() helper
+  workspace.ts        ← getActiveWorkspace() helper
+  supabase/           ← client, server, middleware
+  utils/cn.ts
+```
 
-### 1.5 Application documentation pack
-ECSA registration requires a Training & Experience Report (TER), a CV, a list of projects, and at least one Engineering Report demonstrating Outcome 1–3 competence on a single project. The platform's monthly logs feed the TER; the standalone Engineering Report is a separate authoring exercise not modelled in V1 (consider for V2).
+### 2.3 Authentication flow
 
-## 2. SACPCMP Framework (researched 2026-05-19) — **MATERIAL CORRECTION TO MASTER PROMPT**
+- Supabase Auth: magic-link + password
+- Middleware refreshes session on every request
+- `requireUser()` / `getActiveWorkspace()` used in server actions + pages
+- Workspace guard in `app/(app)/layout.tsx` redirects to `/onboarding` if no workspace
 
-### 2.1 Candidacy hours
-- Three-year route: **1,600–3,000 hours** of recorded practical experience.
-- Four-year route: **3,000–5,000 hours** of recorded practical experience.
-- Logbook signed off by mentor **annually** for the duration of candidacy.
+---
 
-### 2.2 Competency model — **the official assessment framework is 9 PMBOK knowledge areas, not 14 generic areas**
-SACPCMP assesses PrCM candidates against **9 Project Management Knowledge Areas** (PMBOK-aligned, per the SAFCEC Guide to SACPCMP CM Registration and the IDOW-for-CM document):
+## 3. Database (confirmed — 24 tables, all RLS-enabled)
 
-| # | Knowledge Area |
-|---|----------------|
-| 1 | Project Integration Management |
-| 2 | Project Scope Management |
-| 3 | Project Time Management |
-| 4 | Project Cost Management |
-| 5 | Project Quality Management |
-| 6 | Project Human Resources Management |
-| 7 | Project Communication Management |
-| 8 | Project Risk Management (including Occupational Health & Safety) |
-| 9 | Project Procurement Management |
+### 3.1 Tables
 
-The two project reports a candidate submits for professional review must cover all 9 areas.
-
-### 2.3 Reconciliation with the master prompt's 14 areas
-The master prompt listed 14 competency areas (construction mgmt, project mgmt, contract admin, financial, commercial, programme, procurement, quality, HSE, risk, stakeholder, leadership, ethics, professional development). These are **operational sub-categories** that map into the official 9, not the assessment scheme used by SACPCMP. Mapping:
-
-| Master-prompt area | Official KA |
+| Table | Purpose |
 |---|---|
-| Construction management | Integration / Scope / Time (composite) |
-| Project management | Integration |
-| Contract administration | Scope + Procurement |
-| Financial management | Cost |
-| Commercial management | Cost + Procurement |
-| Programme management | Time |
-| Procurement management | Procurement |
-| Quality management | Quality |
-| HSE management | Risk (HSE) |
-| Risk management | Risk |
-| Stakeholder management | Communication |
-| Leadership | Human Resources |
-| Ethics and professional conduct | (cross-cutting — not a KA) |
-| Professional development | (cross-cutting — not a KA) |
+| workspaces | Multi-tenant root |
+| workspace_members | Roles (owner/editor/viewer) |
+| invite_links | Hashed invite tokens |
+| shared_report_links | Hashed share tokens |
+| evidence_files | File metadata + soft-delete |
+| monthly_reports | Report records |
+| user_accounts | Mirrors auth.users |
+| user_profiles | Per-workspace candidate profile |
+| supervisors | Supervisor registry |
+| mentors | Mentor registry |
+| registration_tracks | ECSA/SACPCMP track per user |
+| projects | Projects with start/end dates |
+| monthly_logs | Monthly experience records |
+| reflections | Per-log reflection (1:1) |
+| professional_development_activities | IPD/CPD entries |
+| evidence_annexures | Annexure references |
+| competencies | Seeded ECSA+SACPCMP outcomes (system rows: workspace_id=null) |
+| competency_mappings | Log ↔ competency link with ratings |
+| competency_scores | Calculated coverage per track |
+| competency_crosswalks | OPS-14 → KA-9 crosswalk |
+| ecsa_problem_solving_entries | ECSA problem-solving structured entries |
+| ecsa_training_experience_periods | ECSA training periods |
+| report_exports | Export records + file paths |
+| audit_logs | Full mutation audit trail |
 
-**Decision needed (D13 — see below):** seed the `competencies` table with the official 9 KAs as primary competencies, and surface the 14 master-prompt areas as *tags* on each `competency_mapping`. This keeps reports aligned with what SACPCMP actually assesses while preserving the operational vocabulary in the UI.
+### 3.2 Seeded competencies (system rows, workspace_id=null)
 
-### 2.4 Application documentation
-- Two project reports covering all 9 KAs ("Successes and Challenges").
-- Mentor-signed annual logbook (the platform's monthly reports rolled up into an annual export).
-- CV, qualifications, ID, IDoW acknowledgements.
+- 11 ECSA R-02-PE outcomes (O1–O11)
+- 9 SACPCMP_OFFICIAL_9 KAs (KA-01–KA-09)
+- 14 SACPCMP_OPERATIONAL_14 operational areas (OPS-CM … OPS-CPD)
+- 16 crosswalk rows (OPS-14 → KA-9)
 
-## 3. Technology Stack Decisions
-*Confirmed by user in Phase 1.* See claude.md §17.2. No change.
+### 3.3 Enums confirmed
 
-## 4. Open Questions
-- Does the user-supplied "Road to Registration" PDF (not uploaded as of 2026-05-19) change any ECSA Outcome wording or responsibility-level descriptors? **Action:** request upload before Phase 6 (Architect) begins. *Current public R-02-PE confirms the master prompt's wording, so no change expected.*
-- Transactional email provider: Resend, SendGrid, or Supabase SMTP? **Action:** decide during Phase 5 handshake.
-- Supabase project tier at production cutover (Free → Pro): **Action:** decide before Phase 9 (Trigger).
-- Per-workspace storage quota: proposed 5 GB Free / 50 GB Pro — needs user confirmation.
-- **NEW — D13:** Confirm the SACPCMP 9-KA seed model (see §2.3). **Blocks** the database migration for `competencies`.
+registration_category, monthly_log_status, responsibility_level, evidence_file_type,
+competency_framework, sacpcmp_framework_choice, report_status, report_export_type,
+ipd_activity_type, registration_track_status, workspace_role, registration_track_type,
+invite_status
 
-## 5. Resolved Decisions (Discovery — 2026-05-19)
-| # | Decision | Value |
-|---|----------|-------|
-| D1 | V1 registration tracks | ECSA PrEng + SACPCMP PrCM |
-| D2 | Access model | Invite-only (no public signup) |
-| D3 | Stack | Supabase + Next.js + Vercel |
-| D4 | Region | af-south-1 (Cape Town) |
-| D5 | Evidence types | PDF, DOCX, XLSX, CSV, TXT, PNG, JPG, JPEG, email captures, external URLs |
-| D6 | Workspace roles V1 | owner, editor, viewer |
-| D7 | Reports | Monthly PDF, Monthly DOCX, Competency Dashboard PDF, Annual Summary, Full Registration Pack ZIP |
-| D8 | Evidence rules | Immutable originals, 30-day soft-delete, tagging + search |
-| D9 | Share link defaults | Login-required, 30-day expiry, annexures excluded |
-| D10 | Reminders | 25th email + dashboard banner + weekly Monday digest |
-| D11 | Theme | Both modes, dark default |
-| D12 | North star | First compliant monthly report in < 30 minutes |
-| D13 | SACPCMP competency seed | **RESOLVED 2026-05-19** — seed both frameworks side-by-side; workspace owner picks primary view; crosswalk table derives coverage on the non-primary view |
+---
 
-## 6. Source Index
-- ECSA Professional Engineer landing — https://www.ecsa.co.za/ecsa-registration/professional-engineer/ (retrieved 2026-05-19)
-- ECSA R-02-PE Competency Standard PDF — https://www.ecsa.co.za/register/Professional%20Engineers/R-02-PE.pdf (retrieved 2026-05-19; PDF not text-extractable, content confirmed via summaries + ELO cross-reference)
-- ECSA R-02-STA-PE-PT-PN — https://www.ecsa.co.za/wpfd_file/r-02-sta-pe-pt-pn-competency-standard-for-registration-in-professional-categories-as-pe-pt-pn/ (retrieved 2026-05-19)
-- ECSA R-08-CS-GUIDE-PE-PT-PN Guide to Competency Standards — https://www.ecsa.co.za/download/407/professional-engineer/1007759/r-08-cs-guide-pe-pt-pn-guide-to-the-competency-standards-for-registration-in-professional-categories-signed.pdf (retrieved 2026-05-19)
-- ECSA R-04-TM-GUIDE-PC Training & Mentoring Guide — https://www.ecsa.co.za/download/407/professional-engineer/1007760/r-04-tm-guide-pc-training-and-mentoring-guide-for-professional-categories-3.pdf (retrieved 2026-05-19)
-- ECSA POPIA Notice — https://www.ecsa.co.za/download/493/popia/1008680/privacy-policy-signed.pdf (retrieved 2026-05-19)
-- ECSA Exit Level Outcomes wiki transcription — http://chemeng.up.ac.za/wiki/index.php/ECSA_Exit_level_outcomes (retrieved 2026-05-19) — used to cross-check outcome wording
-- SAICE PDP 11 Outcomes overview PDF — https://saicepdp.org/resource/resmgr/docs/11_outcomes_(low_res).pdf (retrieved 2026-05-19; PDF not text-extractable)
-- SACPCMP Categories — https://sacpcmp.org.za/registration/project-and-construction-management/categories/ (retrieved 2026-05-19)
-- SACPCMP Rules for Registration 2024 — https://sacpcmp.org.za/wp-content/uploads/2024/05/SACPCMP-Rules-for-Registration.pdf (retrieved 2026-05-19)
-- SACPCMP IDOW for CM PDF — https://sacpcmp.org.za/wp-content/uploads/2021/10/IDOW-for-CM.pdf (retrieved 2026-05-19)
-- SACPCMP Logbook PDF — https://sacpcmp.org.za/wp-content/uploads/2021/10/Logbook.pdf (retrieved 2026-05-19)
-- SAFCEC Guide to SACPCMP CM Registration — https://cdn.ymaws.com/www.safcec.org.za/resource/resmgr/Website/SAFCEC_SACPCMP_CMRegistratio.pdf (retrieved 2026-05-19) — confirms 9 PMBOK KAs as official assessment scheme
-- SACPCMP Policy on Registration (Government Gazette) — https://www.gov.za/sites/default/files/gcis_document/202212/47797bn384.pdf (retrieved 2026-05-19)
+## 4. CONFIRMED DEFECTS
 
-## 7. Outstanding research items (Phase 2)
-- ✅ ECSA "Road to Registration" — confirmed against R-02-PE & R-02-STA-PE-PT-PN. Reconcile with user PDF when supplied.
-- ✅ ECSA Responsibility Level descriptors A–E — documented in §1.3.
-- ✅ SACPCMP PrCM IDOW + 9 KAs — documented in §2.2.
-- POPIA compliance checklist for hosted SaaS handling SA professional records — *deferred to Phase 14 (Hardening) — checklist to be drafted then*.
-- **D4 amendment follow-up** — Phase 14 must include:
-  - Explicit data-residency disclosure on `/privacy` (Ireland / Supabase, GDPR adequacy basis under POPIA Chapter 9).
-  - Cross-border transfer clause in `/terms`.
-  - Data Processing Addendum link from Settings → Data → POPIA.
-  - User consent on signup for cross-border processing.
+### 4.1 CRITICAL — 2024 year restriction (3 independent layers)
 
-## 3. Technology Stack Decisions
-*Pending user confirmation in Phase 1.*
+**Symptom:** User cannot create a monthly log for any period before January 2024,
+even when the selected project started in 2022 or 2023.
 
-Default recommendation:
-- Next.js 14+ (App Router) + TypeScript + TailwindCSS
-- Supabase: Auth, Postgres, Storage, RLS
-- Vercel hosting
-- Server Actions for report generation
-- PDF: `@react-pdf/renderer` or `pdf-lib` (TBD after handshake test)
-- DOCX: `docx` npm package
+**Confirmed locations and exact code:**
 
-Alternative: Firebase Auth + Firestore + Storage.
+| Layer | File | Line | Code |
+|---|---|---|---|
+| Frontend HTML | `app/(app)/logs/new/page.tsx` | 68 | `<Input ... type="number" min="2024" ...>` |
+| Server action | `app/(app)/logs/actions.ts` | 54 | `if (year < 2024 || year > 2100) throw new Error("Invalid year");` |
+| Database CHECK | `database/migrations/0002_v1_schema.sql` | 246 | `year int not null check (year between 2024 and 2100)` |
 
-## 4. Open Questions
-- Does the user-supplied "Road to Registration" PDF (not uploaded as of 2026-05-19) change any ECSA Outcome wording or responsibility-level descriptors? **Action:** request upload before Phase 6 (Architect) begins.
-- Transactional email provider: Resend, SendGrid, or Supabase SMTP? **Action:** decide during Phase 5 handshake.
-- Supabase project tier at production cutover (Free → Pro): **Action:** decide before Phase 9 (Trigger).
-- Per-workspace storage quota: proposed 5 GB Free / 50 GB Pro — needs user confirmation.
+**All three layers must be fixed.** Removing only the HTML `min` attribute leaves the server
+action and database constraint still blocking the insert.
 
-## 5. Resolved Decisions (Discovery — 2026-05-19)
-| # | Decision | Value |
-|---|----------|-------|
-| D1 | V1 registration tracks | ECSA PrEng + SACPCMP PrCM |
-| D2 | Access model | Invite-only (no public signup) |
-| D3 | Stack | Supabase + Next.js + Vercel |
-| D4 | Region | af-south-1 (Cape Town) |
-| D5 | Evidence types | PDF, DOCX, XLSX, CSV, TXT, PNG, JPG, JPEG, email captures, external URLs |
-| D6 | Workspace roles V1 | owner, editor, viewer |
-| D7 | Reports | Monthly PDF, Monthly DOCX, Competency Dashboard PDF, Annual Summary, Full Registration Pack ZIP |
-| D8 | Evidence rules | Immutable originals, 30-day soft-delete, tagging + search |
-| D9 | Share link defaults | Login-required, 30-day expiry, annexures excluded |
-| D10 | Reminders | 25th email + dashboard banner + weekly Monday digest |
-| D11 | Theme | Both modes, dark default |
-| D12 | North star | First compliant monthly report in < 30 minutes |
+**Correct fix:**
+- Frontend: change `min="2024"` to a dynamic value derived from the selected project's start date
+- Server action: replace hard year floor with project-date validation
+- Database: add a new migration that drops the CHECK and replaces it with a trigger-enforced
+  project-period validation
 
-## 6. Source Index
-*(populated during Phase 2 research)*
+### 4.2 MAJOR — No project-period validation on monthly log date
 
-## 7. Outstanding research items (Phase 2)
-- ECSA "Road to Registration" — confirm 11 Outcome wordings against current ECSA guideline R-02-PE.
-- ECSA Responsibility Level descriptors A–E — confirm against guideline R-08-PE.
-- SACPCMP PrCM Identification of Work + Required Skills documents — pull current versions from sacpcmp.org.za.
-- POPIA compliance checklist for hosted SaaS handling SA professional records.
+There is zero validation that the selected month/year falls within the selected project's
+start_date … end_date. A user can create a June 2030 log for a project that ended in 2024
+without any warning.
+
+### 4.3 MAJOR — No duplicate-log detection
+
+The DB UNIQUE constraint is on `(workspace_id, user_id, registration_track_id, year, month)`.
+A user can create duplicate logs by switching tracks, which is semantically wrong
+(the same calendar month on the same project should warn regardless of track).
+
+### 4.4 SIGNIFICANT — project end date not validated against start date
+
+`createProjectAction` in `app/(app)/projects/actions.ts` accepts any end date without
+checking it is not before start date. The DB has no constraint for this either.
+
+### 4.5 SIGNIFICANT — No ExperienceInstance entity
+
+The vision requires distinct experience instances to be extracted from each log for
+accurate competency counting. The current schema stores only one flat text block per
+field. There is no `experience_instances` table.
+
+### 4.6 SIGNIFICANT — No AI analysis pipeline
+
+No integration with any AI provider. No experience extraction, no competency suggestion,
+no gap analysis. The schema has `competency_scores` and could support snapshots but
+the analysis engine does not exist.
+
+### 4.7 SIGNIFICANT — No DevelopmentRecommendation entity or engine
+
+No gap identification, no monthly focus recommendations, no development goals.
+
+### 4.8 MODERATE — Dashboard is minimal
+
+4 metric cards + 5 recent logs. Missing: registration progress per track, attention
+items, focus recommendation, project timeline, analysis date.
+
+### 4.9 MODERATE — Multi-step log workflow not implemented
+
+Current log creation is a single-step form. The vision specifies a 6-step workflow:
+Context → Narrative → Experience Extraction → Competency Mapping → Evidence → Review.
+
+### 4.10 MODERATE — No CompetencyAnalysisSnapshot entity
+
+Analysis results are not stored historically. The `competency_scores` table exists but
+has no timestamp grouping for historical comparison.
+
+### 4.11 MODERATE — Design system mismatch
+
+The current app uses a dark-only SaaS aesthetic (#0a0a0a background). The vision
+specifies a professional light-mode-first design with specific tokens:
+background #F2F3EF, cards white, sidebar #172824. This is a significant visual redesign.
+
+### 4.12 MODERATE — No Excel import feature
+
+No import pipeline for the user's existing Excel workbook.
+
+### 4.13 MINOR — No framework version field on competencies
+
+Competencies seed does not include a framework_version column. Required for future
+framework changes and safe historic mapping.
+
+### 4.14 MINOR — Track default hardcoded to PrCM
+
+`ensureRegistrationTrack` in `logs/actions.ts` line 31 always creates SACPCMP track
+with `target_category = 'PrCM'`. PrCPM is not supported.
+
+### 4.15 MINOR — competency_mappings has no source/confirmation field
+
+No `mapping_source` enum (USER_SELECTED / AI_SUGGESTED / AI_CONFIRMED_BY_USER etc.).
+No `user_confirmed` boolean. AI suggestions could not be tracked separately from
+user-confirmed mappings.
+
+---
+
+## 5. Security Assessment
+
+| Item | Status |
+|---|---|
+| RLS on all 24 tables | ✅ |
+| Audit log on all mutations | ✅ |
+| Invite tokens hashed (SHA-256) | ✅ |
+| Share link tokens hashed | ✅ |
+| Storage signed URLs | ✅ (policy enforces membership) |
+| Evidence soft-delete | ✅ |
+| Password never in app tables | ✅ |
+| No public evidence access | ✅ |
+| `has_workspace_role` SECURITY DEFINER | ✅ (by design, documented) |
+| PrCPM track not yet supported | ⚠️ hardcoded to PrCM |
+| No rate limiting on log creation | ⚠️ minor — Supabase handles at DB level |
+
+---
+
+## 6. ECSA Framework (confirmed 2026-05-19, unchanged)
+
+11 R-02-PE outcomes, seeded. Responsibility levels A–E. CDC/CDI/CNDD/CND/X reviewer ratings.
+
+## 7. SACPCMP Framework (confirmed 2026-05-19, unchanged)
+
+9 PMBOK KAs (official assessment). 14 operational areas (secondary vocabulary).
+Crosswalk table maps OPS-14 → KA-9 with weight factors.
+
+---
+
+## 8. Open Questions Requiring User Input
+
+| # | Question | Recommended Default |
+|---|---|---|
+| Q1 | Should PrCPM be added as a selectable registration track in the current build phase or deferred? | Add to track selection (low effort) |
+| Q2 | Should the new professional light-mode design replace the dark theme, or should both themes be supported simultaneously? | Both themes, light as landing default, dark as app default |
+| Q3 | Is an AI provider (Anthropic / OpenAI) already connected or should the analysis engine be scaffolded with deterministic stubs first? | Scaffold stubs first; plug AI in Phase 4 |
+| Q4 | Should the Excel import be scoped to Phase 2 of this build or deferred to a later session? | Defer to Phase 7 (separate session) |
+| Q5 | Should duplicate-log warnings be blocking (error) or advisory (warning + override)? | Advisory with override logged |
+
+---
+
+## 9. Source Index (carried forward from Session 1–3)
+
+See previous entries in §6 of the pre-audit findings.md. No new external research
+performed in this audit session. Research findings from Sessions 1–3 remain valid.

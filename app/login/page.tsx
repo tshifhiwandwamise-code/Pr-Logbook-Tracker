@@ -58,8 +58,9 @@ export default function LoginPage() {
       <div className="w-full">
         <h1 className="text-2xl font-semibold">Sign in</h1>
         <p className="mt-2 text-sm text-text-secondary">
-          Pr Logbook Tracker is invite-only. Sign in with the email your workspace owner used to
-          invite you.
+          {/* Updated product name — NPC ProFile is invite-only */}
+          NPC ProFile is invite-only. Sign in with the email your workspace owner used to invite
+          you.
         </p>
       </div>
 

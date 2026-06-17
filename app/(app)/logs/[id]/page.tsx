@@ -175,6 +175,14 @@ export default async function LogDetailPage({ params }: { params: { id: string }
               <Link href="/logs"><Button type="button" variant="ghost">Back to list</Button></Link>
             </div>
           )}
+          {isFinal && (
+            <div className="flex flex-wrap gap-2 pt-2 mt-4 border-t border-border pt-4">
+              <a href={`/api/reports/log/${log.id}`} target="_blank" rel="noopener noreferrer">
+                <Button type="button">Download PDF Report</Button>
+              </a>
+              <Link href="/logs"><Button type="button" variant="ghost">Back to list</Button></Link>
+            </div>
+          )}
         </form>
       </Card>
 
