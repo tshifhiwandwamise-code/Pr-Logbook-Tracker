@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { ThemeToggle } from "./theme-toggle";
 
 export function Topbar({
   email,
@@ -18,6 +19,7 @@ export function Topbar({
       </div>
       <div className="flex items-center gap-4 text-xs text-text-secondary">
         <span className="hidden sm:inline-block font-mono">{email}</span>
+        <ThemeToggle />
         <Link
           href="/auth/logout"
           className="rounded-md border border-border bg-card px-3 py-1 text-text-primary hover:bg-background"

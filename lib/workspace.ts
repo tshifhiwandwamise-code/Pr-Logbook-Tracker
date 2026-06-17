@@ -6,6 +6,8 @@ export type ActiveWorkspace = {
   workspace_name: string;
   default_registration_track: "ECSA" | "SACPCMP";
   role: "owner" | "editor" | "viewer";
+  // The user_id of the workspace owner — used for permission checks
+  owner_user_id: string;
 };
 
 /**
@@ -20,7 +22,8 @@ export async function getActiveWorkspace(): Promise<ActiveWorkspace | null> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("workspace_members")
-    .select("role, workspaces(id, workspace_name, default_registration_track)")
+    // Include owner_user_id so permission checks work on every page
+    .select("role, workspaces(id, workspace_name, default_registration_track, owner_user_id)")
     .order("joined_at", { ascending: true })
     .limit(1)
     .maybeSingle();
@@ -29,12 +32,14 @@ export async function getActiveWorkspace(): Promise<ActiveWorkspace | null> {
     id: string;
     workspace_name: string;
     default_registration_track: "ECSA" | "SACPCMP";
+    owner_user_id: string;
   };
   return {
     id: w.id,
     workspace_name: w.workspace_name,
     default_registration_track: w.default_registration_track,
     role: data.role as ActiveWorkspace["role"],
+    owner_user_id: w.owner_user_id,
   };
 }
 

@@ -10,6 +10,9 @@ const NAV = [
   { href: "/logs", label: "Monthly logs" },
   { href: "/evidence", label: "Evidence" },
   { href: "/competencies", label: "Competencies" },
+  { href: "/members", label: "Members" },
+  // Settings is at the end — less frequently visited
+  { href: "/settings", label: "Settings" },
 ];
 
 export function Sidebar() {
